@@ -1,0 +1,13 @@
+{
+  "name": "mappetite",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Live food & drink origin guessing game. Static page + one Vercel Function + Upstash Redis.",
+  "type": "module",
+  "scripts": {
+    "dev": "node dev-server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
