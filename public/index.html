@@ -1,0 +1,1078 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mappetite</title>
+<meta name="description" content="A live tasting game: guess where each food or drink comes from and what it costs.">
+<meta name="theme-color" content="#1c1348">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Cpath d=%22M16 1.5C9.1 1.5 3.5 6.9 3.5 13.6 3.5 22.6 16 30.5 16 30.5s12.5-7.9 12.5-16.9C28.5 6.9 22.9 1.5 16 1.5z%22 fill=%22%23fecd19%22/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Rubik;font-style:normal;font-weight:400;font-display:swap;src:url(fonts/rubik-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:normal;font-weight:500;font-display:swap;src:url(fonts/rubik-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:normal;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:normal;font-weight:800;font-display:swap;src:url(fonts/rubik-latin-800-normal.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:italic;font-weight:700;font-display:swap;src:url(fonts/rubik-latin-700-italic.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:italic;font-weight:800;font-display:swap;src:url(fonts/rubik-latin-800-italic.woff2) format('woff2')}
+@font-face{font-family:Rubik;font-style:italic;font-weight:900;font-display:swap;src:url(fonts/rubik-latin-900-italic.woff2) format('woff2')}
+:root{color-scheme:dark;--bg:#1c1348;--bg2:#0e0a2a;--ink:#fff;--mute:#b8b2e4;--line:rgba(255,255,255,.14);--panel:rgba(14,9,44,.72);--yel:#fecd19;--grn:#6cb928;--pink:#ff4d8d;--ocean:#9fcdf2;--land:#f3efe5;--bord:#b3a6d3}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--bg2)}
+body{margin:0;min-height:100dvh;background:radial-gradient(120% 80% at 50% -10%,#3a2690 0%,var(--bg) 42%,var(--bg2) 100%) fixed;color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-style:italic;font-weight:800;text-transform:uppercase;line-height:1.05;margin:0;letter-spacing:.005em}
+button,input{font:inherit;color:inherit}
+a{color:var(--yel)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+#app{min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:62px;position:relative;z-index:6;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:8px;color:#fff;text-decoration:none;font:italic 900 22px/1 Rubik,sans-serif;text-transform:uppercase;margin-right:auto}
+.logo svg{width:30px;height:30px;flex:none;filter:drop-shadow(0 2px 4px rgba(0,0,0,.4))}
+.hud{display:flex;background:rgba(8,5,30,.78);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+.hud div{padding:5px 14px;display:flex;flex-direction:column;align-items:center;border-left:1px solid var(--line)}
+.hud div:first-child{border-left:0}
+.hud span{font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute);letter-spacing:.06em}
+.hud b{font:italic 800 18px/1.2 Rubik,sans-serif;white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 30px;border:0;border-radius:999px;cursor:pointer;text-decoration:none;color:#fff;font:italic 800 17px/1 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.02em;background:linear-gradient(180deg,#84d63c,#55a51f);box-shadow:inset 0 2px 0 rgba(255,255,255,.35),0 4px 0 #377010,0 10px 22px rgba(0,0,0,.35);transition:transform .08s,box-shadow .08s,filter .15s;white-space:nowrap}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 1px 0 #377010,0 4px 10px rgba(0,0,0,.3)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:grayscale(.5)}
+.btn.ghost{background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 2px rgba(255,255,255,.32)}
+.btn.ghost:active{box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.btn.yel{background:linear-gradient(180deg,#ffdc4d,#f4b400);color:#1c1348;box-shadow:inset 0 2px 0 rgba(255,255,255,.5),0 4px 0 #a87b00,0 10px 22px rgba(0,0,0,.35)}
+.btn.sm{min-height:40px;padding:8px 18px;font-size:14px}
+.btn.xl{min-height:58px;font-size:20px;padding:14px 38px}
+.btn.wide{width:100%}
+.btn.danger{background:rgba(255,77,141,.15);box-shadow:inset 0 0 0 2px #ff4d8d}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 14px 40px rgba(0,0,0,.35);backdrop-filter:blur(8px)}
+.muted{color:var(--mute)}
+.small{font-size:14px}
+.kick{margin:0;font:italic 800 14px/1.2 Rubik,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--yel)}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 20px;gap:14px}
+.center h2{font-size:clamp(28px,5vw,40px)}
+.fl{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:500;color:var(--mute)}
+.fl input,.inp{min-height:46px;padding:10px 14px;border-radius:12px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font-size:16px;width:100%}
+.fl input:focus,.inp:focus{border-color:var(--yel);outline:none;background:rgba(255,255,255,.1)}
+input::placeholder{color:rgba(255,255,255,.38)}
+.fl small{font-weight:400;color:rgba(184,178,228,.72)}
+.err{color:#ff8fb3;margin:0;min-height:1.2em;font-size:14px}
+.av{--c:#888;flex:none;width:34px;height:34px;border-radius:50%;background:var(--c);display:grid;place-items:center;font:italic 800 15px/1 Rubik,sans-serif;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);text-transform:uppercase}
+.plist{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px}
+.plist li{display:flex;align-items:center;gap:8px;padding:5px 14px 5px 5px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-weight:500;animation:pop .3s ease-out}
+.plist li.done{background:rgba(108,185,40,.22);border-color:rgba(132,214,60,.6)}
+.plist li .ck{color:#9be35a;display:none}
+.plist li.done .ck{display:inline}
+.plist li small{color:var(--mute);font-size:12px}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+/* map */
+.mapbox{position:relative;background:var(--ocean);overflow:hidden;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.mapbox.dark{background:#170f45}
+.map{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+.map.pick{cursor:crosshair}
+.land{fill:var(--land);stroke:#9a8fc4;stroke-width:.7;vector-effect:non-scaling-stroke}
+.bord{fill:none;stroke:var(--bord);stroke-width:.7;vector-effect:non-scaling-stroke}
+.hi{fill:#ffe27a;stroke:#d9a800;stroke-width:1.2;vector-effect:non-scaling-stroke}
+.dark .land{fill:#2e2577;stroke:#4c41a8}
+.dark .bord{stroke:#211a5c}
+.ln{stroke:#1c1348;stroke-width:2.6;stroke-dasharray:1 7;stroke-linecap:round;fill:none}
+.pin{cursor:default}
+.pi{animation:drop .4s cubic-bezier(.3,1.5,.5,1) both}
+.pi text{font:italic 800 13px Rubik,sans-serif;fill:#fff;text-anchor:middle;pointer-events:none}
+.pi text.dk{fill:#1c1348}
+.pi .lbl{text-anchor:start;font:italic 700 12px Rubik,sans-serif;fill:#fff;paint-order:stroke;stroke:#0e0a2a;stroke-width:3px;text-transform:uppercase;letter-spacing:.04em}
+.pi .ring{fill:none;stroke:#fecd19;stroke-width:2;animation:ring 2.4s ease-out infinite;transform-origin:center;transform-box:fill-box}
+@keyframes drop{from{transform:translateY(-22px);opacity:0}}
+@keyframes ring{0%{transform:scale(.6);opacity:1}100%{transform:scale(2.6);opacity:0}}
+.zb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.zb button{width:42px;height:42px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(16,10,50,.86);color:#fff;font:700 22px/1 Rubik,sans-serif;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.maploading{position:absolute;inset:0;display:grid;place-items:center;color:#1c1348;font:italic 800 15px Rubik,sans-serif;text-transform:uppercase;letter-spacing:.05em}
+.dark .maploading{color:var(--mute)}
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;background:rgba(5,3,20,.72);display:grid;place-items:center;padding:16px;animation:fade .2s}
+.mbox{width:min(720px,100%);max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:12px;background:#1d1450;border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mh h3{font-size:22px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);font-size:24px;cursor:pointer;flex:none}
+.mm{height:min(46vh,380px)}
+@keyframes fade{from{opacity:0}}
+</style>
+
+<div id="app"><div class="center"><p class="muted">Loading Mappetite…</p></div></div>
+
+<style>
+/* home */
+.hero{position:relative;min-height:min(100dvh,860px);display:flex;align-items:center;justify-content:center;overflow:hidden;padding:72px 18px 48px}
+.hero-map{position:absolute;inset:0;border-radius:0;opacity:.95}
+.hero::after{content:"";position:absolute;inset:0;background:radial-gradient(60% 55% at 50% 48%,rgba(14,10,42,.86) 0%,rgba(14,10,42,.55) 55%,rgba(14,10,42,.15) 100%),linear-gradient(180deg,rgba(14,10,42,.2),rgba(14,10,42,0) 30%,rgba(14,10,42,.9));pointer-events:none}
+.hero-in{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px;max-width:680px}
+.hero-top{position:absolute;top:14px;right:16px;z-index:3;display:flex;gap:8px}
+.mark{display:flex;align-items:center;gap:12px;font:italic 900 clamp(46px,10vw,100px)/.95 Rubik,sans-serif;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.mark svg{width:.85em;height:.85em;filter:drop-shadow(0 6px 14px rgba(0,0,0,.5))}
+.tag{margin:0;font:italic 800 clamp(18px,3vw,24px)/1.2 Rubik,sans-serif;text-transform:uppercase;color:var(--yel);letter-spacing:.04em}
+.lede{margin:0;color:#ddd8ff;font-size:17px;max-width:540px}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.codef{display:flex;gap:8px;width:min(380px,100%)}
+.codef input{flex:1;min-height:48px;border-radius:999px;border:2px solid rgba(255,255,255,.22);background:rgba(10,6,34,.6);padding:0 20px;font:italic 800 18px Rubik,sans-serif;text-transform:uppercase;letter-spacing:.12em;text-align:center}
+.codef input:focus{outline:none;border-color:var(--yel)}
+.live{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:center;padding:14px 18px;border-radius:18px;background:rgba(108,185,40,.16);border:2px solid rgba(132,214,60,.55)}
+.live .dot{width:12px;height:12px;border-radius:50%;background:#84d63c;box-shadow:0 0 0 0 rgba(132,214,60,.7);animation:live 1.6s infinite}
+.live b{font:italic 800 18px Rubik,sans-serif;text-transform:uppercase}
+@keyframes live{70%{box-shadow:0 0 0 12px rgba(132,214,60,0)}100%{box-shadow:0 0 0 0 rgba(132,214,60,0)}}
+.status{margin:0;min-height:1.4em;color:var(--mute);font-size:14px}
+.how{max-width:1240px;margin:0 auto;padding:56px 18px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:16px}
+.how h2{grid-column:1/-1;font-size:clamp(28px,4vw,40px)}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.step b{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--yel);color:#1c1348;font:italic 900 22px Rubik,sans-serif;margin-bottom:12px}
+.step h3{font-size:20px;margin-bottom:6px}
+.step p{margin:0;color:#d9d4fb}
+.scoring{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.scoring .step{display:flex;flex-direction:column;gap:10px}
+.sbar{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3.6em;align-items:center;gap:10px;font-size:14px;color:#d9d4fb}
+.sbar i{display:block;height:10px;border-radius:6px;background:linear-gradient(90deg,#ffdc4d,#f4b400)}
+.sbar span:last-child{font-weight:700;text-align:right;color:#fff}
+.mine{max-width:1240px;margin:0 auto;padding:0 18px 64px;width:100%}
+.mine h2{font-size:28px;margin-bottom:14px}
+.mine ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.mine li{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.mine li .t{flex:1 1 220px}
+.mine li .t b{display:block;font:italic 800 18px Rubik,sans-serif;text-transform:uppercase}
+.mine li .t span{color:var(--mute);font-size:14px}
+.mine li .a{display:flex;gap:8px;flex-wrap:wrap}
+.foot{text-align:center;color:var(--mute);font-size:13px;padding:0 18px 40px}
+</style>
+
+<style>
+/* setup */
+.setup{flex:1;display:grid;grid-template-columns:minmax(300px,410px) minmax(0,1fr);gap:16px;padding:0 16px 16px;min-height:0;height:calc(100dvh - 62px)}
+.side{overflow:auto;display:flex;flex-direction:column;gap:14px;padding:2px 4px 2px 2px}
+.side .panel{padding:16px;display:flex;flex-direction:column;gap:12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) 7em;gap:10px}
+.slist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.slist li{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-radius:14px;background:rgba(255,255,255,.06);border:2px solid transparent;cursor:pointer}
+.slist li.sel{border-color:var(--yel);background:rgba(254,205,25,.1)}
+.slist .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#5b3fd6;font:italic 900 16px Rubik,sans-serif;border:2px solid #fff}
+.slist li.sel .n{background:var(--yel);color:#1c1348}
+.slist .tx{flex:1;display:flex;flex-direction:column;line-height:1.25}
+.slist .tx b{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slist .tx span{font-size:13px;color:var(--mute)}
+.chips{display:flex;gap:4px}
+.chip{font-size:11px;font-weight:700;text-transform:uppercase;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.1);color:var(--mute)}
+.chip.ok{background:rgba(108,185,40,.25);color:#b9f07f}
+.del{flex:none;width:36px;height:36px;border-radius:50%;border:0;background:transparent;color:var(--mute);font-size:20px;cursor:pointer}
+.del:hover{background:rgba(255,77,141,.2);color:#fff}
+.ed h3{font-size:18px}
+.coords{font-size:13px;color:var(--mute);margin:-4px 0 0}
+.mapwrap{position:relative;min-height:320px;display:flex;flex-direction:column}
+.mapwrap .mapbox{flex:1}
+.maphint{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:3;background:rgba(14,9,44,.88);border:1px solid var(--line);border-radius:999px;padding:8px 18px;font:italic 700 14px Rubik,sans-serif;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;max-width:calc(100% - 24px);overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.createbar{position:sticky;bottom:0;display:flex;flex-direction:column;gap:8px;padding:12px 0 4px;background:linear-gradient(transparent,var(--bg2) 30%)}
+@media(max-width:820px){
+ .setup{grid-template-columns:minmax(0,1fr);height:auto;padding:0 12px 16px}
+ .mapwrap{order:-1;position:sticky;top:0;z-index:4;height:44vh;min-height:260px;margin:0 -12px;background:var(--bg2);padding:0 0 8px}
+ .mapwrap .mapbox{border-radius:0}
+ .side{overflow:visible}
+}
+</style>
+
+<style>
+/* host */
+.hm{position:relative;flex:1;display:flex;flex-direction:column;min-height:0;padding:0 16px 16px}
+.bgmap{position:fixed;inset:0;z-index:0;opacity:.5;pointer-events:none;border-radius:0}
+.bgmap::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,10,42,.95),rgba(14,10,42,.55))}
+.lobby{position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:start;max-width:1240px;width:100%;margin:0 auto}
+.joinp,.rost{display:flex;flex-direction:column;gap:16px}
+.joinp h2,.rost h2{font-size:clamp(26px,3.4vw,38px)}
+.joinb{display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center}
+.qr{background:#fff;border-radius:16px;padding:12px;width:min(260px,70vw);aspect-ratio:1;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.qr svg{display:block;width:100%;height:100%}
+.jcode{display:flex;flex-direction:column;align-items:center}
+.jcode span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.jcode b{font:italic 900 clamp(40px,6vw,64px)/1 Rubik,sans-serif;letter-spacing:.12em;color:var(--yel)}
+.jlink{display:flex;gap:8px;width:100%}
+.jlink input{flex:1;min-height:40px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.06);padding:0 14px;font-size:13px;color:var(--mute)}
+.joinb.sm .qr{width:150px;padding:8px;border-radius:12px}
+.joinb.sm .jcode b{font-size:30px}
+.rh{display:flex;align-items:baseline;gap:12px}
+.rh .count{font:italic 900 34px Rubik,sans-serif;color:var(--yel)}
+.rost .plist{min-height:60px;align-content:flex-start}
+.rost .btn.xl{align-self:flex-start}
+.hround{position:relative;z-index:1;flex:1;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:20px;max-width:1240px;width:100%;margin:0 auto;align-items:start}
+.rmain{display:flex;flex-direction:column;gap:14px;padding-top:2vh}
+.mega{font:italic 900 clamp(54px,11vw,128px)/.92 Rubik,sans-serif;text-transform:uppercase;text-shadow:0 8px 30px rgba(0,0,0,.45)}
+.hint{margin:0;font:italic 800 clamp(22px,3.4vw,34px)/1.15 Rubik,sans-serif;text-transform:uppercase;color:#d8d0ff}
+.lead{margin:0;font-size:18px;color:#d8d3fb}
+.prog{display:flex;align-items:center;gap:14px;max-width:640px}
+.bar{flex:1;height:14px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}
+.bar i{display:block;height:100%;width:0;border-radius:8px;background:linear-gradient(90deg,#ffdc4d,#f4b400);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.prog b{font:italic 800 18px Rubik,sans-serif;white-space:nowrap}
+.acts{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px}
+.mini{position:sticky;top:12px}
+.hrev{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,400px);gap:16px;min-height:0}
+.hrev .mapbox{min-height:420px}
+.rside{display:flex;flex-direction:column;gap:14px;overflow:auto;max-height:calc(100dvh - 94px)}
+.ans h2{font-size:clamp(26px,3vw,36px);margin:4px 0 6px}
+.place{display:flex;align-items:center;gap:6px;margin:0;font-weight:500;color:#e5e0ff}
+.place svg{width:16px;height:16px;flex:none}
+.aprice{margin:6px 0 0;font:italic 900 30px Rubik,sans-serif;color:var(--yel)}
+.aprice span{font:500 15px Rubik,sans-serif;color:var(--mute)}
+.res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.res li{display:flex;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:14px;background:rgba(255,255,255,.06)}
+.res li.me{background:rgba(254,205,25,.14);box-shadow:inset 0 0 0 2px rgba(254,205,25,.6)}
+.res .rk{flex:none;width:24px;text-align:center;font:italic 900 18px Rubik,sans-serif;color:var(--mute)}
+.res li:first-child .rk{color:var(--yel)}
+.res .nm{flex:1;display:flex;flex-direction:column;line-height:1.2;font-weight:700;overflow:hidden}
+.res .nm small{font-weight:400;font-size:13px;color:var(--mute)}
+.res .pt{font:italic 800 18px Rubik,sans-serif;color:var(--yel);white-space:nowrap}
+.res .empty{justify-content:center;color:var(--mute)}
+.fin{flex:1;display:flex;flex-direction:column;gap:20px;max-width:1100px;width:100%;margin:0 auto;padding-bottom:20px}
+.fin .mega{text-align:center;font-size:clamp(44px,8vw,90px)}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;max-width:720px;width:100%;margin:0 auto}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.pod .av{width:64px;height:64px;font-size:26px;border-width:4px}
+.pod .nm{font:italic 800 18px Rubik,sans-serif;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+.pod .blk{width:100%;border-radius:14px 14px 4px 4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:12px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.05));border:1px solid var(--line)}
+.pod .blk b{font:italic 900 40px/1 Rubik,sans-serif}
+.pod .blk span{font:italic 800 16px Rubik,sans-serif;color:var(--yel)}
+.pod.p1 .blk{height:170px;background:linear-gradient(180deg,rgba(254,205,25,.45),rgba(254,205,25,.08));border-color:rgba(254,205,25,.6)}
+.pod.p2 .blk{height:125px}
+.pod.p3 .blk{height:95px}
+.scroll{overflow-x:auto}
+table.lb{width:100%;border-collapse:collapse;font-size:15px}
+.lb th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);text-align:right;padding:8px 10px;white-space:nowrap}
+.lb th:nth-child(2){text-align:left}
+.lb td{padding:10px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+.lb td:first-child{font:italic 900 18px Rubik,sans-serif;color:var(--mute);text-align:center}
+.lb td.nm{text-align:left;font-weight:700}
+.lb td.nm>span{display:inline-flex;align-items:center;gap:10px}
+.lb td.nm .av{width:28px;height:28px;font-size:12px;border-width:2px}
+.lb td.tot{font:italic 900 18px Rubik,sans-serif;color:var(--yel)}
+.lb tr.me td{background:rgba(254,205,25,.1)}
+.tag2{font-size:11px;font-weight:700;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--mute);margin-left:6px}
+.xf{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.xf .inp{flex:1 1 140px;min-height:40px;width:auto}
+@media(max-width:900px){
+ .lobby,.hround,.hrev{grid-template-columns:minmax(0,1fr)}
+ .mini{display:none}
+ .hrev .mapbox{min-height:52vh}
+ .rside{max-height:none;overflow:visible}
+}
+</style>
+
+<style>
+/* player */
+.conn{display:flex;align-items:center;gap:7px;white-space:nowrap;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);cursor:default}
+.conn i{width:9px;height:9px;border-radius:50%;background:#aaa}
+.conn.ok i{background:#84d63c}
+.conn.wait i{background:#f4b400}
+.conn.off i{background:#ff4d8d}
+.pm{flex:1;display:flex;flex-direction:column;min-height:0}
+.v-play .top{flex-wrap:nowrap;gap:8px}
+@media(max-width:520px){.v-play .logo span{display:none}.v-play .hud div{padding:5px 10px}.conn{padding:6px 10px}}
+.pjoin{max-width:520px;margin:0 auto;width:100%}
+.mega2{font:italic 900 clamp(38px,9vw,64px)/1 Rubik,sans-serif;text-transform:uppercase;overflow-wrap:anywhere}
+.jform{display:flex;flex-direction:column;gap:14px;width:100%;text-align:left;margin-top:8px}
+.plob .badge{width:92px;height:92px;animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px)}}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font-size:14px;padding:8px}
+.pg{flex:1;display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:calc(100dvh - 62px)}
+.pg .mapbox{border-radius:0;min-height:300px}
+.sheet{position:relative;z-index:3;background:#1a1150;border-top:1px solid var(--line);border-radius:22px 22px 0 0;margin-top:-18px;padding:18px 18px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;box-shadow:0 -12px 30px rgba(0,0,0,.35);max-width:720px;width:100%;justify-self:center}
+.sh{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.hint2{margin:0;font:italic 800 20px Rubik,sans-serif;text-transform:uppercase}
+.pickmsg{margin:0;font-size:15px;color:var(--mute);display:flex;align-items:center;gap:8px}
+.pickmsg.ok{color:#c3f28f;font-weight:700}
+.pickmsg svg{width:18px;height:18px;flex:none}
+.money{display:flex;align-items:center;border-radius:12px;border:2px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+.money:focus-within{border-color:var(--yel)}
+.money i{font-style:normal;font-weight:700;color:#fff;padding:0 4px 0 14px}
+.money input{border:0!important;background:transparent!important;font:italic 800 22px Rubik,sans-serif!important;min-height:50px}
+.locked{font-size:28px;display:flex;align-items:center;gap:10px}
+.locked svg{width:30px;height:30px;flex:none}
+.pr{flex:1;display:grid;grid-template-rows:minmax(240px,42vh) auto}
+.pr .mapbox{border-radius:0}
+.sc{max-width:720px}
+.pts{display:flex;align-items:baseline;gap:10px;justify-content:center}
+.pts b{font:italic 900 clamp(48px,12vw,72px)/1 Rubik,sans-serif;color:var(--yel);text-shadow:0 4px 20px rgba(254,205,25,.3)}
+.pts span{font:italic 800 20px Rubik,sans-serif;text-transform:uppercase}
+.sc .bar{height:16px;flex:none}
+.dist{margin:0;text-align:center;font-size:17px}
+.dist b{font-weight:800}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.split div{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 14px;display:flex;flex-direction:column}
+.split span{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.split b{font:italic 900 24px Rubik,sans-serif}
+.split small{color:var(--mute);font-size:13px}
+.sub{font-size:16px;margin-top:4px;color:var(--mute)}
+.warn{margin:0;padding:10px 14px;border-radius:12px;background:rgba(244,180,0,.12);border:1px solid rgba(244,180,0,.45);color:#ffe7a0}
+.ans.box{background:rgba(255,255,255,.06);border-radius:16px;padding:14px 16px}
+.myrank{display:flex;flex-direction:column;align-items:center;gap:4px}
+.myrank b{font:italic 900 clamp(70px,20vw,120px)/1 Rubik,sans-serif;color:var(--yel)}
+.pfin{padding:20px 16px 40px;max-width:640px;margin:0 auto;width:100%;display:flex;flex-direction:column;gap:16px;text-align:center}
+.pfin .res{text-align:left}
+</style>
+
+<style>
+.banner{max-width:560px;padding:12px 16px;border-radius:14px;background:rgba(244,180,0,.12);border:1px solid rgba(244,180,0,.5);color:#ffe7a0;font-size:15px;text-align:left}
+.banner b{color:#fff}
+.hostlink{font-size:14px;color:var(--mute);width:100%}
+.hostlink summary{cursor:pointer;padding:6px 0}
+.hostlink .jlink{margin-top:8px}
+.warnline{margin:0;font-size:14px;color:#ffe7a0}
+</style>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script>
+{
+/* ================= basics ================= */
+const A = document.getElementById('app');
+const ALPH = 'abcdefghjkmnpqrstuvwxyz23456789';
+const rid = (n = 8) => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => ALPH[b % ALPH.length]).join('');
+const COLORS = ['#ff4d8d', '#2fa8ef', '#f59f00', '#22b573', '#8f5cff', '#ff6b2c', '#00b3a4', '#e5383b', '#6fb500', '#4361ee', '#c936c9', '#a0703c'];
+const col = c => COLORS[(c | 0) % COLORS.length];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cleanName = s => String(s ?? '').replace(/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '').trim().slice(0, 24);
+const initial = s => (cleanName(s)[0] || '?');
+const fmt = n => Math.round(+n || 0).toLocaleString('en-US');
+const fmtKm = d => d < 1 ? 'less than 1 km' : fmt(d) + ' km';
+const money = (v, cur) => (v == null || v === '' || isNaN(+v)) ? '—' : `${cur || ''} ${(+v >= 100 && Number.isInteger(+v)) ? fmt(+v) : (+v).toFixed(2)}`.trim();
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LS = {
+  get(k, d) { try { const v = localStorage.getItem('mpt:' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('mpt:' + k, JSON.stringify(v)); } catch {} },
+  del(k) { try { localStorage.removeItem('mpt:' + k); } catch {} }
+};
+const clone = o => o == null ? o : JSON.parse(JSON.stringify(o));
+const r4 = n => Math.round(n * 1e4) / 1e4;
+const BASE = location.origin + location.pathname;
+const isLocalhost = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+
+const LOGO = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 1.5C9.1 1.5 3.5 6.9 3.5 13.6 3.5 22.6 16 30.5 16 30.5s12.5-7.9 12.5-16.9C28.5 6.9 22.9 1.5 16 1.5z" fill="#fecd19" stroke="#1c1348" stroke-width="1.5"/><path d="M12.4 6.6v6.6c0 1.5 1.1 2.7 2.6 2.8v8.6h2.1V16c1.5-.1 2.6-1.3 2.6-2.8V6.6h-1.6v5.9h-1.1V6.6h-1.6v5.9h-1.1V6.6z" fill="#1c1348"/></svg>`;
+const PINI = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a5 5 0 0 0-5 5c0 3.8 5 9 5 9s5-5.2 5-9a5 5 0 0 0-5-5zm0 7a2 2 0 1 1 0-4 2 2 0 0 1 0 4z" fill="#fecd19"/></svg>`;
+const CHECK = `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="#6cb928"/><path d="M6.5 12.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const header = (inner = '') => `<header class="top"><a class="logo" href="#" aria-label="Mappetite home">${LOGO}<span>Mappetite</span></a>${inner}</header>`;
+
+/* ================= scoring (display; the server scores the leaderboard) ================= */
+function distKm(a, b) {
+  const t = Math.PI / 180, dLat = (b.lat - a.lat) * t, dLng = (b.lng - a.lng) * t;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+const locPts = d => d <= 25 ? 5000 : Math.round(5000 * Math.exp(-d / 1492.7));
+const pricePts = (g, a) => { if (!(g > 0) || !(a > 0)) return 0; const e = Math.abs(Math.log(g / a)); return e <= 0.02 ? 5000 : Math.round(5000 * Math.exp(-2 * e)); };
+function scoreOf(g, a, hasPrice) { const km = distKm(g, a), lp = locPts(km), pp = hasPrice ? pricePts(+g.price, +a.price) : null; return { km, lp, pp, t: lp + (pp || 0) }; }
+function standings(g, players) {
+  const m = new Map();
+  for (let r = 0; r < g.n; r++) {
+    const rv = g.reveals?.['r' + r]; if (!rv) continue;
+    for (const x of rv.res) {
+      if (!m.has(x.pid)) m.set(x.pid, { pid: x.pid, n: x.n, c: x.c, tot: 0, per: [] });
+      const e = m.get(x.pid); e.per[r] = x.t; e.tot += x.t;
+    }
+  }
+  for (const p of players || []) { if (!m.has(p.pid)) m.set(p.pid, { pid: p.pid, n: p.n, c: p.c, tot: 0, per: [] }); else { m.get(p.pid).n = p.n; m.get(p.pid).c = p.c; } }
+  (g.extras || []).forEach((x, i) => m.set('x' + i, { pid: 'x' + i, n: x.n, c: (players?.length || 0) + i, tot: +x.t || 0, per: [], extra: true }));
+  return [...m.values()].sort((a, b) => b.tot - a.tot);
+}
+
+/* ================= server ================= */
+async function api(action, body = {}) {
+  let r;
+  try { r = await fetch('api/game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }), cache: 'no-store' }); }
+  catch { const e = new Error("Can't reach the game server. Check the connection."); e.code = 'network'; throw e; }
+  let d = null; try { d = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error(d?.message || `The server answered ${r.status}.`); e.code = d?.error || 'http' + r.status; e.status = r.status; throw e; }
+  return d;
+}
+function poll(fetcher, onData, onErr) {
+  let stop = false, t = null, busy = false, fails = 0;
+  const tick = async () => {
+    if (stop || busy) return;
+    busy = true; clearTimeout(t);
+    try { const d = await fetcher(); if (!stop) { fails = 0; onData(d); } }
+    catch (e) { if (!stop) { fails++; onErr?.(e, fails); } }
+    busy = false;
+    if (!stop) t = setTimeout(tick, document.hidden ? 8000 : fails ? Math.min(12000, 1500 * 2 ** fails) : 2000);
+  };
+  const vis = () => { if (!document.hidden) tick(); };
+  document.addEventListener('visibilitychange', vis);
+  tick();
+  return { now: tick, stop() { stop = true; clearTimeout(t); document.removeEventListener('visibilitychange', vis); }, get failing() { return fails > 0; } };
+}
+const hostedList = () => LS.get('hosted', []);
+const hostKey = code => hostedList().find(h => h.code === code)?.key;
+function rememberHosted(entry) { const l = hostedList().filter(h => h.code !== entry.code); l.unshift(entry); LS.set('hosted', l.slice(0, 50)); }
+function forgetHosted(code) { LS.set('hosted', hostedList().filter(h => h.code !== code)); }
+function toast(msg) {
+  let t = document.getElementById('toast');
+  if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); t.style.cssText = 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;background:#2a1d6e;border:1px solid rgba(255,255,255,.2);padding:10px 18px;border-radius:999px;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4);max-width:calc(100% - 32px);text-align:center'; document.body.append(t); }
+  t.textContent = msg; t.hidden = false; clearTimeout(t._t); t._t = setTimeout(() => t.hidden = true, 3400);
+}
+function copyText(text, input) {
+  const done = () => toast('Copied');
+  if (navigator.clipboard?.writeText) navigator.clipboard.writeText(text).then(done, () => { input?.select(); toast('Select the text and copy it'); });
+  else { input?.select(); try { document.execCommand('copy'); done(); } catch { toast('Select the text and copy it'); } }
+}
+
+/* ================= map ================= */
+let WORLD = null, worldP = null;
+function loadWorld() {
+  return worldP ||= (async () => {
+    const r = await fetch('world.json');
+    if (!r.ok) throw new Error('map ' + r.status);
+    let txt;
+    if (r.body?.getReader) {
+      const rd = r.body.getReader(), chunks = []; let n = 0;
+      for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); n += value.length; document.querySelectorAll('.maploading b').forEach(b => b.textContent = Math.round(n / 1024) + ' KB'); }
+      txt = await new Blob(chunks).text();
+    } else txt = await r.text();
+    const topo = JSON.parse(txt);
+    const fc = topojson.feature(topo, topo.objects.countries);
+    WORLD = { fc, feats: fc.features, borders: topojson.mesh(topo, topo.objects.countries, (a, b) => a !== b) };
+    return WORLD;
+  })();
+}
+function countryAt(ll) { if (!WORLD || !ll) return null; return WORLD.feats.find(f => d3.geoContains(f, [ll.lng, ll.lat])) || null; }
+const countryName = ll => countryAt(ll)?.properties?.name || '';
+const TEAR = 'M0 0C-3-7-14-13-14-24a14 14 0 1 1 28 0C14-13 3-7 0 0z';
+function pinSVG(d) {
+  switch (d.kind) {
+    case 'guess': return `<g class="pi"><circle r="15" fill="${col(d.c)}" stroke="#fff" stroke-width="3"/><text dy=".36em">${esc(initial(d.label).toUpperCase())}</text></g>`;
+    case 'answer': return `<g class="pi"><path d="${TEAR}" fill="#fecd19" stroke="#1c1348" stroke-width="2.2"/><path d="M-5-32v15" stroke="#1c1348" stroke-width="2.2" stroke-linecap="round"/><path d="M-4-32h10l-2.6 3.6L6-25h-10z" fill="#1c1348"/></g>`;
+    case 'me': return `<g class="pi"><path d="${TEAR}" fill="#ff4d8d" stroke="#fff" stroke-width="2.6"/><circle cy="-24" r="5.5" fill="#fff"/></g>`;
+    case 'sample': return `<g class="pi"><path d="${TEAR}" fill="${d.sel ? '#fecd19' : '#5b3fd6'}" stroke="${d.sel ? '#1c1348' : '#fff'}" stroke-width="2.4"/><text y="-24" dy=".36em" class="${d.sel ? 'dk' : ''}">${esc(d.label)}</text></g>`;
+    case 'deco': return `<g class="pi"><circle r="7" class="ring"/><circle r="5" fill="#fecd19" stroke="#1c1348" stroke-width="1.5"/><text x="11" dy=".36em" class="lbl">${esc(d.label)}</text></g>`;
+  }
+  return '';
+}
+const BOX = { type: 'MultiPoint', coordinates: [[-168, -56], [180, 78]] };
+function makeMap(el, o = {}) {
+  el.classList.add('mapbox'); if (o.dark) el.classList.add('dark');
+  el.innerHTML = `<div class="maploading">Loading map <b></b></div>`;
+  const api = { pins: [], lines: [], hi: null, pick: null, onPin: null };
+  let firstSize = true, dead = false, ro, svg, g, gl, gp, land, hiP, bord, proj, path, zoom, t = d3.zoomIdentity, W = 0, H = 0, pendingFit = null;
+  const xy = p => t.apply(proj([p.lng, p.lat]));
+  const hiDraw = () => { if (!hiP || !path) return; const h = api.hi ? (api.hi.type ? api.hi : countryAt(api.hi)) : null; hiP.attr('d', h ? path(h) : null); };
+  function draw() {
+    if (!svg) return;
+    gl.selectAll('line').data(api.lines).join('line').attr('class', 'ln').each(function (d) { const a = xy(d.a), b = xy(d.b); this.setAttribute('x1', a[0]); this.setAttribute('y1', a[1]); this.setAttribute('x2', b[0]); this.setAttribute('y2', b[1]); });
+    gp.selectAll('g.pin').data(api.pins, d => d.id).join('g')
+      .attr('class', d => 'pin ' + d.kind)
+      .each(function (d) { const h = pinSVG(d); if (this.__h !== h) { this.innerHTML = h; this.__h = h; } })
+      .attr('transform', d => { const p = xy(d); return `translate(${p[0]},${p[1]})`; })
+      .on('click', (e, d) => { if (api.onPin) { e.stopPropagation(); api.onPin(d); } })
+      .style('cursor', api.onPin ? 'pointer' : null);
+  }
+  function fitNow(pts, maxK) {
+    if (!pts.length) { svg.transition().duration(reduce ? 0 : 700).call(zoom.transform, d3.zoomIdentity); return; }
+    const ps = pts.map(p => proj([p.lng, p.lat]));
+    const [x0, x1] = d3.extent(ps, p => p[0]), [y0, y1] = d3.extent(ps, p => p[1]);
+    const pad = Math.min(80, W * .12, H * .14);
+    const k = Math.max(1, Math.min(maxK, (W - pad * 2) / Math.max(1, x1 - x0), (H - pad * 2) / Math.max(1, y1 - y0)));
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 - 12 / k;
+    svg.transition().duration(reduce ? 0 : 1100).call(zoom.transform, d3.zoomIdentity.translate(W / 2 - k * cx, H / 2 - k * cy).scale(k));
+  }
+  function resize() {
+    const w = el.clientWidth, h = el.clientHeight;
+    if (!w || !h || (w === W && h === H)) return;
+    W = w; H = h;
+    svg.attr('viewBox', [0, 0, W, H]);
+    proj.fitExtent([[6, 6], [W - 6, H - 6]], BOX);
+    land.attr('d', path(WORLD.fc)); bord.attr('d', path(WORLD.borders)); hiDraw();
+    zoom.extent([[0, 0], [W, H]]).translateExtent([[0, 0], [W, H]]);
+    if (o.cover) {
+      const b = path.bounds(BOX), k = Math.max(W / (b[1][0] - b[0][0]), H / (b[1][1] - b[0][1])) * 1.08, c = proj(o.center || [12, 28]);
+      t = d3.zoomIdentity.translate(W / 2 - k * c[0], H / 2 - k * c[1]).scale(k); g.attr('transform', t);
+    } else {
+      if (firstSize && o.fill && !pendingFit) {
+        const b = path.bounds(BOX), mh = b[1][1] - b[0][1], k = Math.min(2, H / mh);
+        if (k > 1.15) { const c = proj([o.center?.[0] ?? 12, 22]); t = d3.zoomIdentity.translate(W / 2 - k * c[0], H / 2 - k * c[1]).scale(k); }
+      }
+      svg.call(zoom.transform, t);
+    }
+    firstSize = false;
+    draw();
+    if (pendingFit) { const p = pendingFit; pendingFit = null; fitNow(...p); }
+  }
+  loadWorld().then(() => {
+    if (dead) return;
+    el.innerHTML = '';
+    svg = d3.select(el).append('svg').attr('class', 'map').attr('role', 'img').attr('aria-label', o.label || 'World map');
+    g = svg.append('g');
+    land = g.append('path').attr('class', 'land');
+    hiP = g.append('path').attr('class', 'hi');
+    bord = g.append('path').attr('class', 'bord');
+    gl = svg.append('g'); gp = svg.append('g');
+    proj = d3.geoMercator(); path = d3.geoPath(proj);
+    zoom = d3.zoom().scaleExtent([1, 90]).clickDistance(6).on('zoom', e => { t = e.transform; g.attr('transform', t); draw(); });
+    if (!o.static) {
+      svg.call(zoom);
+      const zb = document.createElement('div'); zb.className = 'zb';
+      zb.innerHTML = `<button type="button" aria-label="Zoom in">+</button><button type="button" aria-label="Zoom out">−</button>`;
+      zb.children[0].onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1.9);
+      zb.children[1].onclick = () => svg.transition().duration(250).call(zoom.scaleBy, 1 / 1.9);
+      el.append(zb);
+    }
+    svg.on('click', e => {
+      if (!api.pick) return;
+      const [x, y] = d3.pointer(e, svg.node());
+      const ll = proj.invert(t.invert([x, y]));
+      if (!ll || !isFinite(ll[0]) || Math.abs(ll[1]) > 85) return;
+      api.pick({ lat: r4(ll[1]), lng: r4(((ll[0] + 540) % 360) - 180) });
+    });
+    svg.classed('pick', !!api.pick);
+    ro = new ResizeObserver(() => resize()); ro.observe(el); resize();
+  }).catch(() => { if (!dead) el.innerHTML = '<div class="maploading">The map could not load.</div>'; });
+  api.set = (s = {}) => {
+    if ('pins' in s) api.pins = s.pins || [];
+    if ('lines' in s) api.lines = s.lines || [];
+    if ('hi' in s) { api.hi = s.hi || null; hiDraw(); }
+    draw(); return api;
+  };
+  api.pickMode = cb => { api.pick = cb; svg?.classed('pick', !!cb); return api; };
+  api.fit = (pts, maxK = 7) => { if (!svg || !W) pendingFit = [pts, maxK]; else fitNow(pts, maxK); };
+  api.destroy = () => { dead = true; ro?.disconnect(); svg?.interrupt(); };
+  return api;
+}
+function qrSvg(text) {
+  if (!window.qrcode || !text) return '';
+  try { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch { return ''; }
+}
+
+/* ================= router ================= */
+const V = {};
+let cur = null, curKey = '';
+function parseHash() {
+  const h = location.hash.slice(1); let m;
+  if ((m = h.match(/^join-([a-z0-9]{6})$/))) return { v: 'play', code: m[1] };
+  if ((m = h.match(/^host-([a-z0-9]{6})(?:-([a-z0-9]{24}))?$/))) return { v: 'host', code: m[1], key: m[2] };
+  if (h === 'setup') return { v: 'setup' };
+  return { v: 'home' };
+}
+function route() {
+  const r = parseHash();
+  if (r.v === 'host' && r.key) {
+    if (!hostKey(r.code)) rememberHosted({ code: r.code, key: r.key, title: 'Game ' + r.code.toUpperCase(), createdAt: Date.now() });
+    history.replaceState(null, '', '#host-' + r.code); r.key = undefined;
+  }
+  const key = r.v + ':' + (r.code || '');
+  if (key === curKey && cur) { cur.update?.(); return; }
+  try { cur?.destroy?.(); } catch {}
+  document.querySelectorAll('.modal').forEach(m => m.remove());
+  curKey = key; A.className = 'v-' + r.v;
+  if (r.v !== 'home') window.scrollTo(0, 0);
+  cur = V[r.v](A, r) || {};
+}
+addEventListener('hashchange', route);
+const go = h => { if (location.hash === '#' + h) route(); else location.hash = h; };
+
+/* ================= home ================= */
+V.home = el => {
+  let dead = false;
+  el.innerHTML = `
+  <section class="hero">
+    <div class="hero-map" id="hm"></div>
+    <div class="hero-in">
+      <h1 class="mark">${LOGO}<span>Mappetite</span></h1>
+      <p class="tag">Taste it. Pin it. Price it.</p>
+      <p class="lede">A live tasting game for food and drink. The host secretly pins where each sample comes from and what it costs. Players taste, drop a pin on the world map and guess the price.</p>
+      <div id="setupNote"></div>
+      <div class="cta"><a class="btn xl" href="#setup">Host a new game</a></div>
+      <form class="codef" id="cf"><input id="ci" maxlength="6" placeholder="Game code" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Game code"><button class="btn ghost">Join</button></form>
+      <p class="status" id="st"></p>
+    </div>
+  </section>
+  <section class="how">
+    <h2>How a round works</h2>
+    <div class="step"><b>1</b><h3>The host sets up</h3><p>For every sample, pin its true origin on the map and enter what it costs. Players never see these.</p></div>
+    <div class="step"><b>2</b><h3>Taste and guess</h3><p>Players join from their phones with the link, QR code or game code, taste the sample, drop a pin and name a price.</p></div>
+    <div class="step"><b>3</b><h3>Reveal</h3><p>The host's screen shows every pin, how far off each guess was, the real price and the leaderboard.</p></div>
+    <div class="scoring">
+      <div class="step"><h3>Origin: up to 5,000</h3><p>The closer your pin, the more points.</p>
+        ${[[25, 5000], [300, 4091], [1000, 2559], [3000, 670]].map(([d, p]) => `<div class="sbar"><span>${d === 25 ? 'Within 25 km' : fmt(d) + ' km off'}</span><i style="width:${p / 50}%"></i><span>${fmt(p)}</span></div>`).join('')}</div>
+      <div class="step"><h3>Price: up to 5,000</h3><p>Judged by how many times off you are, so guessing double and half cost the same.</p>
+        ${[['Spot on', 5000], ['10% off', 4134], ['1.5× or ⅔', 2222], ['2× or half', 1250]].map(([d, p]) => `<div class="sbar"><span>${d}</span><i style="width:${p / 50}%"></i><span>${fmt(p)}</span></div>`).join('')}</div>
+    </div>
+  </section>
+  <section class="mine" id="mine" hidden><h2>Games you host</h2><ul id="ml"></ul></section>
+  <p class="foot">No accounts needed. Games are kept for 14 days.</p>`;
+  const $ = s => el.querySelector(s);
+  const hm = makeMap($('#hm'), { static: true, cover: true, dark: true, label: 'Decorative world map' });
+  hm.set({ pins: [['Napa', 38.5, -122.3], ['Oaxaca', 17.06, -96.72], ['Kona', 19.64, -155.99], ['Cusco', -13.53, -71.97], ['Mendoza', -32.89, -68.83], ['Darjeeling', 27.04, 88.26], ['Ceylon', 6.95, 80.78], ['Hokkaido', 43.06, 141.35], ['Kobe', 34.69, 135.19], ['Madagascar vanilla', -14.3, 50.1], ['Stellenbosch', -33.93, 18.86], ['Barossa', -34.5, 138.95], ['Sichuan', 30.66, 104.06]].map(([label, lat, lng], i) => ({ id: 'd' + i, kind: 'deco', label, lat, lng })) });
+  $('#cf').onsubmit = e => {
+    e.preventDefault();
+    const c = $('#ci').value.trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (c.length !== 6) { $('#st').textContent = 'Game codes have 6 characters.'; return; }
+    go('join-' + c);
+  };
+  api('ping').then(d => {
+    if (dead) return;
+    if (d.storage === 'missing') $('#setupNote').innerHTML = `<div class="banner"><b>One step left:</b> connect a free Upstash Redis database to this Vercel project (Storage tab), then redeploy. The README has the exact clicks.</div>`;
+    else if (d.storage !== 'ok') $('#setupNote').innerHTML = `<div class="banner"><b>Storage problem:</b> the Redis database didn't answer. Check it in your Vercel project's Storage tab.</div>`;
+  }).catch(e => { if (!dead) $('#setupNote').innerHTML = `<div class="banner"><b>Can't reach the game server.</b> ${esc(e.message)}</div>`; });
+  const games = hostedList();
+  if (games.length) {
+    $('#mine').hidden = false;
+    $('#ml').innerHTML = games.map(g => `<li data-c="${esc(g.code)}"><div class="t"><b></b><span>${esc(g.code.toUpperCase())}${g.items ? ' · ' + g.items.length + ' samples' : ''} · ${new Date(g.createdAt || Date.now()).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}</span></div><div class="a"><a class="btn sm" href="#host-${esc(g.code)}">Open</a>${g.items ? '<button class="btn ghost sm" data-a="copy" type="button">Reuse</button>' : ''}<button class="btn ghost sm" data-a="del" type="button">Delete</button></div></li>`).join('');
+    [...$('#ml').children].forEach((li, i) => li.querySelector('b').textContent = games[i].title || 'Tasting game');
+    $('#ml').onclick = async e => {
+      const b = e.target.closest('button'); if (!b) return;
+      const li = b.closest('li'), g = games.find(x => x.code === li.dataset.c);
+      if (b.dataset.a === 'copy') {
+        D = { title: g.title || 'Tasting night', cur: g.cur || 'CHF', items: clone(g.items).map(it => ({ hint: '', unit: '', name: '', place: '', price: '', ...it, price: it.price ?? '', auto: false, id: rid() })), sel: 0 };
+        saveDraft(); go('setup');
+      } else if (b.dataset.a === 'del') {
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm delete'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; b.classList.remove('danger'); } }, 4000); return; }
+        b.disabled = true;
+        try { await api('host', { code: g.code, key: g.key, op: 'delete' }); }
+        catch (err) { if (err.code !== 'notfound') { toast(err.message); b.disabled = false; return; } }
+        forgetHosted(g.code); li.remove(); if (!$('#ml').children.length) $('#mine').hidden = true;
+      }
+    };
+  }
+  return { destroy() { dead = true; hm.destroy(); } };
+};
+
+/* ================= setup ================= */
+const newItem = () => ({ id: rid(), name: '', hint: '', place: '', auto: true, lat: null, lng: null, price: '', unit: '' });
+let D = LS.get('draft', null);
+if (!D?.items?.length) D = { title: 'Tasting night', cur: 'CHF', items: [newItem()], sel: 0 };
+let draftT = null;
+const saveDraft = () => { clearTimeout(draftT); draftT = setTimeout(() => LS.set('draft', D), 250); };
+const fmtLL = it => it.lat == null ? 'No pin yet' : `${Math.abs(it.lat).toFixed(2)}° ${it.lat >= 0 ? 'N' : 'S'}, ${Math.abs(it.lng).toFixed(2)}° ${it.lng >= 0 ? 'E' : 'W'}`;
+
+V.setup = el => {
+  if (D.sel >= D.items.length) D.sel = 0;
+  el.innerHTML = header(`<a class="btn ghost sm" href="#">Back</a>`) + `
+  <main class="setup">
+    <aside class="side">
+      <div class="panel">
+        <div class="row2"><label class="fl">Game name<input id="gt" maxlength="40"></label><label class="fl">Currency<input id="gc" maxlength="5"></label></div>
+      </div>
+      <ul class="slist" id="sl"></ul>
+      <button class="btn ghost" id="add" type="button">+ Add sample</button>
+      <div class="panel ed" id="ed">
+        <h3 id="eh"></h3>
+        <label class="fl"><span>What is it? <small>· revealed after the round</small></span><input id="en" maxlength="60" placeholder="e.g. Comté, aged 24 months"></label>
+        <label class="fl"><span>Hint for players <small>· optional, shown while guessing</small></span><input id="ei" maxlength="40" placeholder="e.g. Hard cheese"></label>
+        <label class="fl"><span>Origin <small>· fills in from the pin, edit freely</small></span><input id="eo" maxlength="60" placeholder="Tap the map to place the pin"></label>
+        <p class="coords" id="ec"></p>
+        <div class="row2"><label class="fl"><span>Price <small>· empty = no price round</small></span><input id="ep" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></label><label class="fl">Per<input id="eu" maxlength="20" placeholder="bottle"></label></div>
+      </div>
+      <div class="createbar"><label class="fl" id="pwl" hidden>Host password<input id="pw" type="password" autocomplete="current-password"></label><p class="err" id="ve"></p><button class="btn xl wide" id="mk" type="button">Create game</button></div>
+    </aside>
+    <div class="mapwrap"><div class="maphint" id="mh"></div><div id="sm"></div></div>
+  </main>`;
+  const $ = s => el.querySelector(s);
+  const m = makeMap($('#sm'), { label: 'Map for placing sample origins' });
+  const it = () => D.items[D.sel];
+  $('#gt').value = D.title; $('#gc').value = D.cur;
+  $('#gt').oninput = e => { D.title = e.target.value; saveDraft(); };
+  $('#gc').oninput = e => { D.cur = e.target.value.trim(); saveDraft(); };
+  const listRow = (x, i) => `<li data-i="${i}" class="${i === D.sel ? 'sel' : ''}"><span class="n">${i + 1}</span><span class="tx"><b></b><span></span></span><span class="chips"><span class="chip ${x.lat != null ? 'ok' : ''}">Pin</span><span class="chip ${x.price !== '' ? 'ok' : ''}">Price</span></span>${D.items.length > 1 ? `<button class="del" type="button" aria-label="Remove sample ${i + 1}">×</button>` : ''}</li>`;
+  function fillRow(li, x, i) {
+    li.querySelector('.tx b').textContent = x.name || `Sample ${i + 1}`;
+    li.querySelector('.tx span').textContent = [x.place, x.price !== '' ? money(x.price, D.cur) + (x.unit ? ' / ' + x.unit : '') : ''].filter(Boolean).join(' · ') || 'Not set up yet';
+  }
+  function list() { $('#sl').innerHTML = D.items.map(listRow).join(''); [...$('#sl').children].forEach((li, i) => fillRow(li, D.items[i], i)); }
+  function patchRow() {
+    const li = $('#sl').children[D.sel]; if (!li) return;
+    const x = it(); fillRow(li, x, D.sel);
+    const ch = li.querySelectorAll('.chip'); ch[0].classList.toggle('ok', x.lat != null); ch[1].classList.toggle('ok', x.price !== '');
+  }
+  function editor() {
+    const x = it();
+    $('#eh').textContent = `Sample ${D.sel + 1}`;
+    $('#en').value = x.name; $('#ei').value = x.hint; $('#eo').value = x.place; $('#ep').value = x.price; $('#eu').value = x.unit;
+    $('#ec').textContent = fmtLL(x);
+    $('#mh').textContent = x.lat == null ? `Tap the map to pin sample ${D.sel + 1}` : `Sample ${D.sel + 1} pinned · tap to move`;
+  }
+  const pins = () => m.set({ pins: D.items.map((x, i) => x.lat == null ? null : { id: x.id, kind: 'sample', label: String(i + 1), sel: i === D.sel, lat: x.lat, lng: x.lng, i }).filter(Boolean).sort((a, b) => a.sel - b.sel) });
+  function select(i) { D.sel = i; saveDraft(); list(); editor(); pins(); }
+  list(); editor(); pins();
+  m.fit(D.items.filter(x => x.lat != null), 4);
+  m.onPin = d => select(d.i);
+  m.pickMode(ll => {
+    const x = it(); x.lat = ll.lat; x.lng = ll.lng;
+    if (x.auto || !x.place) { x.place = countryName(ll); x.auto = true; $('#eo').value = x.place; }
+    $('#ec').textContent = fmtLL(x);
+    $('#mh').textContent = `Sample ${D.sel + 1} pinned · tap to move`;
+    saveDraft(); patchRow(); pins(); $('#ve').textContent = '';
+  });
+  const bind = (id, key, fn) => { $(id).oninput = e => { const x = it(); x[key] = fn ? fn(e.target.value) : e.target.value; if (key === 'place') x.auto = !e.target.value; saveDraft(); patchRow(); }; };
+  bind('#en', 'name'); bind('#ei', 'hint'); bind('#eo', 'place'); bind('#eu', 'unit');
+  bind('#ep', 'price', v => v === '' ? '' : (+v >= 0 ? v : ''));
+  $('#sl').onclick = e => {
+    const li = e.target.closest('li'); if (!li) return;
+    const i = +li.dataset.i;
+    if (e.target.closest('.del')) { D.items.splice(i, 1); D.sel = Math.min(D.sel > i ? D.sel - 1 : D.sel, D.items.length - 1); saveDraft(); list(); editor(); pins(); return; }
+    select(i);
+  };
+  $('#add').onclick = () => { if (D.items.length >= 20) { toast('20 samples is the maximum.'); return; } D.items.push(newItem()); select(D.items.length - 1); $('#en').focus({ preventScroll: true }); };
+  $('#mk').onclick = async () => {
+    const bad = D.items.findIndex(x => x.lat == null);
+    const badP = D.items.findIndex(x => x.price !== '' && !(+x.price > 0));
+    if (!D.title.trim()) { $('#ve').textContent = 'Give the game a name.'; $('#gt').focus(); return; }
+    if (bad >= 0) { select(bad); $('#ve').textContent = `Sample ${bad + 1} needs a pin on the map.`; return; }
+    if (badP >= 0) { select(badP); $('#ve').textContent = `Sample ${badP + 1} has a price that isn't a positive number.`; return; }
+    $('#mk').disabled = true; $('#ve').textContent = '';
+    const items = D.items.map(x => ({ name: x.name.trim(), hint: x.hint.trim(), place: x.place.trim(), lat: x.lat, lng: x.lng, price: x.price === '' ? '' : +x.price, unit: x.unit.trim() }));
+    try {
+      const d = await api('create', { title: D.title.trim(), cur: D.cur, items, password: $('#pw').value || undefined });
+      rememberHosted({ code: d.code, key: d.key, title: D.title.trim().slice(0, 40), cur: D.cur, createdAt: Date.now(), items });
+      D = { title: 'Tasting night', cur: D.cur, items: [newItem()], sel: 0 }; LS.set('draft', D);
+      go('host-' + d.code);
+    } catch (e) {
+      $('#mk').disabled = false;
+      if (e.code === 'password') { $('#pwl').hidden = false; $('#pw').focus(); }
+      $('#ve').textContent = e.message;
+    }
+  };
+  return { destroy() { m.destroy(); LS.set('draft', D); } };
+};
+
+/* ================= shared bits ================= */
+function answerCard(r, a, rd, cur, box) {
+  return `<div class="ans${box ? ' box' : ''}"><p class="kick">Sample ${r + 1} was</p><h2>${esc(a.name)}</h2>${a.place ? `<p class="place">${PINI}<span>${esc(a.place)}</span></p>` : ''}${rd.hasPrice && a.price != null ? `<p class="aprice">${esc(money(a.price, cur))}${rd.unit ? ` <span>per ${esc(rd.unit)}</span>` : ''}</p>` : ''}</div>`;
+}
+function resRows(res, rd, cur, me) {
+  if (!res.length) return '<li class="empty">No guesses this round</li>';
+  return res.map((x, i) => `<li class="${x.pid === me ? 'me' : ''}"><span class="rk">${i + 1}</span><span class="av" style="--c:${col(x.c)}">${esc(initial(x.n))}</span><span class="nm">${esc(x.n)}<small>${esc(fmtKm(x.km))}${rd.hasPrice ? ' · ' + esc(x.price != null ? money(x.price, cur) : 'no price') : ''}</small></span><b class="pt">${fmt(x.t)}</b></li>`).join('');
+}
+function plistHTML(players, got, me) {
+  return players.map(p => `<li class="${got?.has(p.pid) ? 'done' : ''}"><span class="av" style="--c:${col(p.c)}">${esc(initial(p.n))}</span><span>${esc(p.n)}${p.pid === me ? ' <small>(you)</small>' : ''}${p.h ? ' <small>on host screen</small>' : ''}</span><span class="ck">✓</span></li>`).join('');
+}
+function countUp(elN, elBar, val, max) {
+  if (!elN) return;
+  if (reduce) { elN.textContent = fmt(val); if (elBar) elBar.style.width = (val / max * 100) + '%'; return; }
+  const t0 = performance.now(), dur = 1300;
+  requestAnimationFrame(() => { if (elBar) elBar.style.width = (val / max * 100) + '%'; });
+  const step = now => { const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3; elN.textContent = fmt(val * e); if (k < 1 && elN.isConnected) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+
+/* ================= host screen ================= */
+V.host = (el, { code }) => {
+  const key = hostKey(code);
+  const H = { s: null, key: '', maps: [], dead: false, sig: '', busy: false };
+  el.innerHTML = header(`<div class="hud" id="hud"></div>`) + `<main class="hm" id="hmain"><div class="center"><p class="muted">Loading game…</p></div></main>`;
+  const main = el.querySelector('#hmain');
+  if (!key) {
+    main.innerHTML = `<div class="center"><h2>Host screen unavailable</h2><p class="muted">This device doesn't have the host key for game ${code.toUpperCase()}. Open the host link from the device that created it.</p><a class="btn" href="#join-${code}">Join as a player</a></div>`;
+    return {};
+  }
+  const joinUrl = BASE + '#join-' + code, hostUrl = BASE + '#host-' + code + '-' + key;
+  const G = () => H.s.game;
+  function apply(d) {
+    if (H.dead || !d?.game) return;
+    if (!d.host) { main.innerHTML = `<div class="center"><h2>Host screen unavailable</h2><p class="muted">The saved host key for this game doesn't match.</p><a class="btn" href="#join-${code}">Join as a player</a></div>`; P.stop(); return; }
+    if (H.s && d.game.v < H.s.game.v) return;
+    H.s = d;
+    const rec = hostedList().find(h => h.code === code);
+    if (rec && rec.title !== d.game.title) rememberHosted({ ...rec, title: d.game.title });
+    render();
+  }
+  const P = poll(() => api('state', { code, key }), apply, (e, n) => {
+    if (e.code === 'notfound') { main.innerHTML = `<div class="center"><h2>Game not found</h2><p class="muted">${esc(e.message)}</p><a class="btn" href="#">Back</a></div>`; P.stop(); return; }
+    if (n === 2) toast('Connection problem, retrying…');
+  });
+  async function act(op, extra = {}, btn) {
+    if (H.busy) return; H.busy = true; if (btn) btn.disabled = true;
+    try { const d = await api('host', { code, key, op, round: G()?.round, ...extra }); apply(d); return d; }
+    catch (e) { toast(e.message); throw e; }
+    finally { H.busy = false; if (btn && btn.isConnected) btn.disabled = false; }
+  }
+  function hud() {
+    const g = G();
+    el.querySelector('#hud').innerHTML = `<div><span>Code</span><b>${code.toUpperCase()}</b></div><div><span>Sample</span><b>${g.phase === 'lobby' ? '–' : Math.min(g.round + 1, g.n) + ' / ' + g.n}</b></div><div><span>Players</span><b>${H.s.players.length}</b></div>`;
+  }
+  function joinBlock(small) {
+    return `<div class="joinb${small ? ' sm' : ''}"><div class="qr" aria-label="QR code for the join link">${qrSvg(joinUrl)}</div><div class="jcode"><span>Game code</span><b>${code.toUpperCase()}</b></div>${small ? '' : `<div class="jlink"><input readonly value="${esc(joinUrl)}" aria-label="Join link"><button class="btn ghost sm" type="button" data-copy="join">Copy link</button></div>
+      ${isLocalhost ? `<p class="warnline">Phones can't open "localhost". Open this page with your computer's network address (the dev server prints it) so the QR code works.</p>` : ''}
+      <p class="muted small">Scan the code, open the link, or open ${esc(location.host)} and type the game code.</p>
+      <details class="hostlink"><summary>Run this host screen on another device</summary><p>Open this private link there. Anyone with it can control the game.</p><div class="jlink"><input readonly value="${esc(hostUrl)}" aria-label="Private host link"><button class="btn ghost sm" type="button" data-copy="host">Copy</button></div></details>`}</div>`;
+  }
+  main.addEventListener('click', e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    copyText(b.dataset.copy === 'host' ? hostUrl : joinUrl, b.previousElementSibling);
+  });
+  function bgMap() {
+    const m = makeMap(main.querySelector('#bg'), { static: true, cover: true, dark: true, center: [20, 25], label: 'Decorative world map' }); H.maps.push(m);
+    m.set({ pins: Object.values(G().reveals || {}).map((rv, i) => ({ id: 'a' + i, kind: 'deco', label: rv.a.place || rv.a.name, lat: rv.a.lat, lng: rv.a.lng })) });
+  }
+  const build = {
+    lobby() {
+      main.innerHTML = `<div class="bgmap" id="bg"></div><section class="lobby">
+        <div class="panel joinp"><h2>Join the game</h2>${joinBlock(false)}</div>
+        <div class="panel rost">
+          <div class="rh"><h2>Players</h2><span class="count" id="pc">0</span></div>
+          <p class="muted" id="pe">Waiting for players… they appear here as they join.</p>
+          <ul class="plist" id="pl"></ul>
+          <button class="btn xl" id="go" type="button">Start game</button>
+          <p class="muted small">Playing without phones? During each round you can type guesses on this screen.</p>
+        </div></section>`;
+      bgMap();
+      main.querySelector('#go').onclick = e => act('start', {}, e.currentTarget);
+    },
+    guess() {
+      const g = G(), r = g.round, rd = g.rounds[r];
+      main.innerHTML = `<div class="bgmap" id="bg"></div><section class="hround"><div class="rmain">
+        <p class="kick">Sample ${r + 1} of ${g.n}</p>
+        <h2 class="mega">Sample ${r + 1}</h2>
+        ${rd.hint ? `<p class="hint">${esc(rd.hint)}</p>` : ''}
+        <p class="lead">Taste it, then drop a pin${rd.hasPrice ? ` and guess the price${rd.unit ? ' per ' + esc(rd.unit) : ''}` : ''}.</p>
+        <div class="prog"><div class="bar"><i id="gb"></i></div><b id="gc"></b></div>
+        <ul class="plist" id="gl"></ul>
+        <div class="acts"><button class="btn" id="rv" type="button">Reveal answer</button><button class="btn ghost" id="hs" type="button">Type a guess here</button></div>
+      </div><aside class="panel mini">${joinBlock(true)}</aside></section>`;
+      bgMap();
+      main.querySelector('#rv').onclick = e => act('reveal', {}, e.currentTarget);
+      main.querySelector('#hs').onclick = () => hotSeat(r);
+    },
+    reveal() {
+      const g = G(), r = g.round, rv = g.reveals['r' + r], rd = g.rounds[r], last = r >= g.n - 1;
+      main.innerHTML = `<section class="hrev"><div id="rm"></div><div class="panel rside">${answerCard(r, rv.a, rd, g.cur)}<ol class="res">${resRows(rv.res, rd, g.cur)}</ol><button class="btn xl" id="nx" type="button">${last ? 'Final results' : 'Next sample'}</button></div></section>`;
+      const m = makeMap(main.querySelector('#rm'), { label: 'Map of all guesses and the answer' }); H.maps.push(m);
+      m.set({ pins: [...rv.res.map(x => ({ id: x.pid, kind: 'guess', lat: x.lat, lng: x.lng, c: x.c, label: x.n })), { id: 'ans', kind: 'answer', lat: rv.a.lat, lng: rv.a.lng }], lines: rv.res.map(x => ({ a: x, b: rv.a })), hi: rv.a });
+      m.fit([rv.a, ...rv.res], 6);
+      main.querySelector('#nx').onclick = e => act('next', {}, e.currentTarget);
+    },
+    final() {
+      main.innerHTML = `<section class="fin"><h2 class="mega">Final results</h2><div class="podium" id="pod"></div>
+        <div class="panel"><div class="scroll"><table class="lb" id="lb"></table></div>
+        <form class="xf" id="xf"><input class="inp" id="xn" maxlength="24" placeholder="Player name" aria-label="Player name"><input class="inp" id="xp" type="number" inputmode="numeric" min="0" placeholder="Total points" aria-label="Total points"><button class="btn ghost sm">Add score</button></form>
+        <p class="muted small">Played on paper or another device? Add a total by hand.</p></div>
+        <div class="acts" style="justify-content:center"><button class="btn ghost" id="again" type="button">Play again</button><a class="btn" href="#">Done</a></div></section>`;
+      main.querySelector('#xf').onsubmit = async e => {
+        e.preventDefault();
+        const n = cleanName(main.querySelector('#xn').value), t = Math.round(+main.querySelector('#xp').value);
+        if (!n || !(t >= 0) || main.querySelector('#xp').value === '') { toast('Add a name and a points total.'); return; }
+        try { await act('extra', { name: n, t }); main.querySelector('#xf').reset(); } catch {}
+      };
+      main.querySelector('#again').onclick = e => {
+        const b = e.currentTarget;
+        if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Clear scores and restart?'; setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Play again'; } }, 4000); return; }
+        act('restart', {}, b).catch(() => {});
+      };
+    }
+  };
+  const patch = {
+    lobby() {
+      const pl = H.s.players;
+      main.querySelector('#pl').innerHTML = plistHTML(pl);
+      main.querySelector('#pc').textContent = pl.length;
+      main.querySelector('#pe').hidden = pl.length > 0;
+    },
+    guess() {
+      const got = new Set(H.s.submitted), n = H.s.players.length;
+      main.querySelector('#gc').textContent = `${got.size} of ${n} guess${n === 1 ? '' : 'es'} in`;
+      main.querySelector('#gb').style.width = (n ? got.size / n * 100 : 0) + '%';
+      main.querySelector('#gl').innerHTML = plistHTML(H.s.players, got);
+    },
+    final() {
+      const g = G(), st = standings(g, H.s.players), order = [1, 0, 2];
+      main.querySelector('#pod').innerHTML = order.map(i => st[i] ? `<div class="pod p${i + 1}"><span class="av" style="--c:${col(st[i].c)}">${esc(initial(st[i].n))}</span><span class="nm">${esc(st[i].n)}</span><div class="blk"><b>${i + 1}</b><span>${fmt(st[i].tot)}</span></div></div>` : '<div></div>').join('');
+      main.querySelector('#lb').innerHTML = `<thead><tr><th>#</th><th>Player</th>${g.rounds.map((_, r) => `<th>S${r + 1}</th>`).join('')}<th>Total</th></tr></thead><tbody>${st.map((x, i) => `<tr><td>${i + 1}</td><td class="nm"><span><span class="av" style="--c:${col(x.c)}">${esc(initial(x.n))}</span>${esc(x.n)}${x.extra ? '<span class="tag2">added</span>' : ''}</span></td>${g.rounds.map((_, r) => `<td>${x.per[r] != null ? fmt(x.per[r]) : '–'}</td>`).join('')}<td class="tot">${fmt(x.tot)}</td></tr>`).join('') || `<tr><td colspan="${g.n + 3}" class="muted">No scores yet</td></tr>`}</tbody>`;
+    }
+  };
+  function render() {
+    if (!H.s || H.dead) return;
+    hud();
+    const g = G(), k = g.phase + ':' + g.round;
+    let force = false;
+    if (k !== H.key) { H.key = k; H.maps.forEach(m => m.destroy()); H.maps = []; build[g.phase](); window.scrollTo(0, 0); force = true; }
+    const sig = JSON.stringify([H.s.players, H.s.submitted, g.extras]);
+    if (force || sig !== H.sig) { H.sig = sig; patch[g.phase]?.(); }
+  }
+  function hotSeat(r) {
+    const g = G(), rd = g.rounds[r];
+    const ov = document.createElement('div'); ov.className = 'modal';
+    ov.innerHTML = `<div class="mbox" role="dialog" aria-modal="true" aria-label="Enter a guess"><div class="mh"><h3>Guess for sample ${r + 1}</h3><button class="x" type="button" aria-label="Close">×</button></div>
+      <label class="fl">Player name<input id="hn" list="hnl" maxlength="24" autocomplete="off"><datalist id="hnl">${H.s.players.map(p => `<option value="${esc(p.n)}">`).join('')}</datalist></label>
+      <div class="mm" id="hm2"></div><p class="pickmsg" id="hpm">Tap the map to place the pin.</p>
+      ${rd.hasPrice ? `<label class="fl">Price guess${rd.unit ? ' per ' + esc(rd.unit) : ''}<span class="money"><i>${esc(g.cur)}</i><input id="hp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></span></label>` : ''}
+      <p class="err" id="he"></p><button class="btn wide xl" id="hok" type="button">Save guess</button></div>`;
+    document.body.append(ov);
+    let pick = null;
+    const m = makeMap(ov.querySelector('#hm2'), { label: 'Map for the guess', fill: true });
+    m.pickMode(ll => { pick = ll; m.set({ pins: [{ id: 'me', kind: 'me', ...ll }] }); const c = countryName(ll), pm = ov.querySelector('#hpm'); pm.textContent = c ? 'Pinned in ' + c : 'Pinned'; pm.classList.add('ok'); });
+    const close = () => { m.destroy(); ov.remove(); removeEventListener('keydown', onKey); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    addEventListener('keydown', onKey);
+    ov.querySelector('.x').onclick = close;
+    ov.onclick = e => { if (e.target === ov) close(); };
+    ov.querySelector('#hok').onclick = async e => {
+      const n = cleanName(ov.querySelector('#hn').value), pr = rd.hasPrice ? parseFloat(ov.querySelector('#hp').value) : null;
+      const err = !n ? "Add the player's name." : !pick ? 'Tap the map to place the pin.' : (rd.hasPrice && !(pr > 0)) ? 'Enter a price guess.' : '';
+      if (err) { ov.querySelector('#he').textContent = err; return; }
+      try { await act('seat', { round: r, name: n, lat: pick.lat, lng: pick.lng, price: pr }, e.currentTarget); close(); toast(`Saved ${n}'s guess`); }
+      catch (x) { ov.querySelector('#he').textContent = x.message; }
+    };
+    setTimeout(() => ov.querySelector('#hn').focus(), 60);
+  }
+  return { destroy() { H.dead = true; P.stop(); H.maps.forEach(m => m.destroy()); } };
+};
+
+/* ================= player ================= */
+V.play = (el, { code }) => {
+  let me = LS.get('p:' + code, null);
+  const P = { s: null, key: '', maps: [], dead: false, sent: {}, mine: LS.get('g:' + code, {}), pend: null, retry: null, sendErr: '', failing: false, renaming: false };
+  el.innerHTML = header(`<span class="conn" id="conn" hidden><i></i><span></span></span><div class="hud" id="hud"></div>`) + `<main class="pm" id="pmain"><div class="center"><p class="muted">Connecting to the game…</p></div></main>`;
+  const main = el.querySelector('#pmain'), $ = s => el.querySelector(s);
+  const joined = () => !!(me && P.s?.me) && !P.renaming;
+  const myRes = r => P.s?.game.reveals?.['r' + r]?.res.find(x => x.pid === me?.pid) || null;
+  const myTotal = () => { let t = 0; const g = P.s?.game; if (g) for (let r = 0; r < g.n; r++) t += myRes(r)?.t || 0; return t; };
+  function apply(d) {
+    if (P.dead || !d?.game) return;
+    if (P.s && d.game.v < P.s.game.v) return;
+    P.s = d; P.failing = false;
+    if (d.me?.guesses) { let ch = false; for (const [k, g] of Object.entries(d.me.guesses)) if (!P.mine[k]) { P.mine[k] = g; ch = true; } if (ch) LS.set('g:' + code, P.mine); }
+    render();
+  }
+  const poller = poll(() => api('state', { code, pid: me?.pid, tok: me?.tok }), apply, (e, n) => {
+    if (e.code === 'notfound') { P.s = null; P.key = ''; main.innerHTML = `<div class="center"><h2>Game not found</h2><p class="muted">Check the code ${code.toUpperCase()} with your host. Games are kept for 14 days.</p><a class="btn ghost" href="#">Back</a></div>`; poller.stop(); return; }
+    P.failing = true; conn();
+    if (!P.s && n >= 2) main.innerHTML = `<div class="center"><h2>Still connecting…</h2><p class="muted">${esc(e.message)} This page keeps trying.</p></div>`;
+  });
+  function conn() {
+    const c = $('#conn'); if (!c) return;
+    c.hidden = !joined();
+    c.className = 'conn ' + (P.failing ? 'off' : 'ok');
+    c.querySelector('span').textContent = P.failing ? 'Reconnecting…' : 'Connected';
+  }
+  function hud() {
+    const g = P.s.game;
+    $('#hud').innerHTML = `<div><span>Sample</span><b>${g.phase === 'lobby' ? '–' : Math.min(g.round + 1, g.n) + ' / ' + g.n}</b></div><div><span>Score</span><b>${fmt(myTotal())}</b></div>`;
+  }
+  async function send(r) {
+    clearTimeout(P.retry);
+    const g = P.mine['r' + r]; if (!g || !me) return;
+    try {
+      await api('guess', { code, pid: me.pid, tok: me.tok, round: r, lat: g.lat, lng: g.lng, price: g.price });
+      P.sendErr = ''; P.sent[r] = true; render(); poller.now();
+    } catch (e) {
+      if (e.code === 'closed') { P.sendErr = 'The host revealed the answer before your guess arrived.'; }
+      else if (e.code === 'nojoin') { P.sendErr = e.message; }
+      else { P.sendErr = "Couldn't send your guess yet, retrying…"; P.retry = setTimeout(() => { if (!P.dead && P.s?.game.phase === 'guess' && P.s.game.round === r) send(r); }, 3000); }
+      render();
+    }
+  }
+  const build = {
+    join() {
+      const g = P.s.game;
+      main.innerHTML = `<section class="center pjoin"><p class="kick">You're invited to</p><h2 class="mega2"></h2><p class="muted">${g.n} sample${g.n === 1 ? '' : 's'} · game ${code.toUpperCase()}</p>
+        <form class="jform" id="jf"><label class="fl">Your name<input id="jn" maxlength="24" autocomplete="nickname" placeholder="What should we call you?"></label><p class="err" id="je"></p><button class="btn xl wide">Join game</button></form></section>`;
+      main.querySelector('.mega2').textContent = g.title || 'Tasting game';
+      const jn = main.querySelector('#jn'); jn.value = me?.name || LS.get('name', '');
+      main.querySelector('#jf').onsubmit = async e => {
+        e.preventDefault();
+        const n = cleanName(jn.value), btn = e.target.querySelector('button');
+        if (!n) { main.querySelector('#je').textContent = 'Type a name first.'; jn.focus(); return; }
+        btn.disabled = true;
+        try {
+          const d = await api('join', { code, name: n, pid: me?.pid, tok: me?.tok });
+          me = { pid: d.pid, tok: d.tok, name: n }; LS.set('p:' + code, me); LS.set('name', n);
+          P.renaming = false; P.key = '';
+          try { apply(await api('state', { code, pid: me.pid, tok: me.tok })); } catch { poller.now(); }
+        } catch (x) { main.querySelector('#je').textContent = x.message; btn.disabled = false; }
+      };
+    },
+    lobby() {
+      main.innerHTML = `<section class="center plob"><div class="badge">${LOGO}</div><h2>You're in, <span id="me"></span>!</h2><p class="muted">Waiting for the host to start. Get your taste buds ready.</p><ul class="plist" id="pl" style="justify-content:center"></ul><button class="linkbtn" id="rn" type="button">Change name</button></section>`;
+      main.querySelector('#me').textContent = P.s.me?.n || me?.name || '';
+      main.querySelector('#rn').onclick = () => { P.renaming = true; render(); };
+    },
+    guess() {
+      const g = P.s.game, r = g.round, rd = g.rounds[r], k = 'r' + r, done = !!P.mine[k];
+      main.innerHTML = `<section class="pg"><div id="pmap"></div><div class="sheet" id="sh"></div></section>`;
+      const m = makeMap(main.querySelector('#pmap'), { label: 'World map: tap to place your guess', fill: true }); P.maps.push(m);
+      const sh = main.querySelector('#sh');
+      if (done) {
+        const mine = P.mine[k];
+        m.set({ pins: [{ id: 'me', kind: 'me', lat: mine.lat, lng: mine.lng }] }); m.fit([mine], 3);
+        sh.innerHTML = `<p class="kick">Sample ${r + 1} of ${g.n}</p><h2 class="locked">${CHECK}Guess locked in</h2><p class="pickmsg" id="rcv"></p><p class="muted small" id="yp"></p>`;
+        loadWorld().then(() => { const y = sh.querySelector('#yp'); if (y) y.textContent = `Your pin: ${countryName(mine) || fmtLL(mine)}${rd.hasPrice ? ' · ' + money(mine.price, g.cur) : ''}. Waiting for the host to reveal the answer.`; });
+        if (!(P.s.submitted || []).includes(me.pid)) send(r);
+        return;
+      }
+      sh.innerHTML = `<div class="sh"><p class="kick">Sample ${r + 1} of ${g.n}</p>${rd.hint ? `<p class="hint2">${esc(rd.hint)}</p>` : ''}</div>
+        <p class="pickmsg" id="pm2">Taste it, then tap the map where you think it comes from.</p>
+        ${rd.hasPrice ? `<label class="fl">Your price guess${rd.unit ? ' per ' + esc(rd.unit) : ''}<span class="money"><i>${esc(g.cur)}</i><input id="pp" type="number" inputmode="decimal" min="0" step="0.01" placeholder="0.00"></span></label>` : ''}
+        <button class="btn wide xl" id="go" type="button" disabled>Guess</button>`;
+      let pick = P.pend?.r === r ? P.pend.ll : null;
+      const pp = sh.querySelector('#pp'), goB = sh.querySelector('#go'), pm = sh.querySelector('#pm2');
+      if (pp && P.pend?.r === r && P.pend.price) pp.value = P.pend.price;
+      const upd = () => {
+        goB.disabled = !(pick && (!rd.hasPrice || parseFloat(pp.value) > 0));
+        if (pick) { const c = countryName(pick); pm.innerHTML = `${PINI}<span></span>`; pm.querySelector('span').textContent = c ? 'Pinned in ' + c + ' · tap again to move' : 'Pinned · tap again to move'; pm.classList.add('ok'); }
+      };
+      const show = () => m.set({ pins: pick ? [{ id: 'me', kind: 'me', ...pick }] : [] });
+      m.pickMode(ll => { pick = ll; P.pend = { r, ll, price: pp?.value || '' }; show(); upd(); });
+      if (pp) pp.oninput = () => { P.pend = { r, ll: pick, price: pp.value }; upd(); };
+      show(); upd();
+      goB.onclick = () => {
+        if (goB.disabled || P.s.game.phase !== 'guess' || P.s.game.round !== r) return;
+        P.mine[k] = { lat: pick.lat, lng: pick.lng, price: rd.hasPrice ? Math.round(parseFloat(pp.value) * 100) / 100 : null };
+        LS.set('g:' + code, P.mine); P.pend = null; P.sendErr = '';
+        render();
+      };
+    },
+    reveal() {
+      const g = P.s.game, r = g.round, k = 'r' + r, rv = g.reveals?.[k], rd = g.rounds[r];
+      if (!rv) { main.innerHTML = `<div class="center"><p class="muted">Revealing…</p></div>`; P.key = ''; return; }
+      const res = myRes(r), mine = res || P.mine[k], s = res || (mine ? scoreOf(mine, rv.a, rd.hasPrice) : null), max = rd.hasPrice ? 10000 : 5000;
+      main.innerHTML = `<section class="pr"><div id="rm"></div><div class="sheet sc">
+        ${s ? `<div class="pts"><b id="pn">0</b><span>points</span></div><div class="bar"><i id="pb"></i></div>
+          <p class="dist">Your guess was <b>${esc(fmtKm(s.km))}</b> from the real origin.</p>
+          <div class="split"><div><span>Origin</span><b>${fmt(s.lp)}</b><small>of 5,000</small></div>${rd.hasPrice ? `<div><span>Price</span><b>${fmt(s.pp)}</b><small>You said ${esc(money(mine.price, g.cur))}</small></div>` : ''}</div>`
+        : `<h2 style="text-align:center">No guess this round</h2>`}
+        ${answerCard(r, rv.a, rd, g.cur, true)}
+        ${s && !res ? `<p class="warn small">Your guess arrived too late, so this score doesn't count on the leaderboard.</p>` : ''}
+        <h3 class="sub">This round</h3><ol class="res">${resRows(rv.res.slice(0, 8), rd, g.cur, me?.pid)}</ol>
+        <p class="muted small" style="text-align:center">${r >= g.n - 1 ? 'Final results are next.' : 'Waiting for the next sample…'}</p></div></section>`;
+      const m = makeMap(main.querySelector('#rm'), { label: 'Your guess and the real origin' }); P.maps.push(m);
+      m.set({ pins: [...(mine ? [{ id: 'me', kind: 'me', lat: mine.lat, lng: mine.lng }] : []), { id: 'ans', kind: 'answer', lat: rv.a.lat, lng: rv.a.lng }], lines: mine ? [{ a: mine, b: rv.a }] : [], hi: rv.a });
+      m.fit(mine ? [mine, rv.a] : [rv.a], 6);
+      if (s) countUp(main.querySelector('#pn'), main.querySelector('#pb'), s.t, max);
+    },
+    final() {
+      const g = P.s.game, st = standings(g, P.s.players), i = st.findIndex(x => x.pid === me?.pid);
+      main.innerHTML = `<section class="pfin"><h2 class="mega2">Final results</h2>
+        ${i >= 0 ? `<div class="myrank"><span class="kick">You finished</span><b>#${i + 1}</b><span class="muted">of ${st.length} · ${fmt(st[i].tot)} points</span></div>` : ''}
+        <ol class="res">${st.map((x, j) => `<li class="${x.pid === me?.pid ? 'me' : ''}"><span class="rk">${j + 1}</span><span class="av" style="--c:${col(x.c)}">${esc(initial(x.n))}</span><span class="nm">${esc(x.n)}</span><b class="pt">${fmt(x.tot)}</b></li>`).join('')}</ol>
+        <p class="muted small">Thanks for playing ${esc(g.title || '')}!</p></section>`;
+    }
+  };
+  function render() {
+    if (!P.s || P.dead) return;
+    hud();
+    const g = P.s.game, r = g.round;
+    const kind = !joined() ? 'join' : g.phase;
+    const key = kind + ':' + r + (kind === 'guess' && P.mine['r' + r] ? ':done' : '') + (kind === 'final' ? JSON.stringify([g.extras, P.s.players.length]) : '');
+    if (key !== P.key) { P.key = key; P.maps.forEach(m => m.destroy()); P.maps = []; (build[kind] || build.lobby)(); }
+    if (kind === 'lobby') { const pl = main.querySelector('#pl'); if (pl) pl.innerHTML = plistHTML(P.s.players, null, me?.pid); }
+    if (kind === 'guess') {
+      const rcv = main.querySelector('#rcv');
+      if (rcv) {
+        const got = P.sent[r] || (P.s.submitted || []).includes(me.pid);
+        rcv.className = 'pickmsg' + (got ? ' ok' : '');
+        rcv.textContent = got ? 'The host has your guess.' : P.sendErr || 'Sending to the host…';
+      }
+    }
+    conn();
+  }
+  return { destroy() { P.dead = true; poller.stop(); clearTimeout(P.retry); P.maps.forEach(m => m.destroy()); } };
+};
+
+/* ================= boot ================= */
+if (!window.d3 || !window.topojson) A.innerHTML = `<div class="center"><h2>Couldn't load the game</h2><p class="muted">A script file is missing. Check that the vendor folder was uploaded.</p></div>`;
+else route();
+}
+</script>
+</body>
+</html>
