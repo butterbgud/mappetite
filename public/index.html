@@ -624,7 +624,7 @@ V.home = el => {
       const b = e.target.closest('button'); if (!b) return;
       const li = b.closest('li'), g = games.find(x => x.code === li.dataset.c);
       if (b.dataset.a === 'copy') {
-        D = { title: g.title || 'Tasting night', cur: g.cur || 'CHF', items: clone(g.items).map(it => ({ hint: '', unit: '', name: '', place: '', price: '', ...it, price: it.price ?? '', auto: false, id: rid() })), sel: 0 };
+        D = { title: g.title || 'Tasting night', cur: g.cur || 'EUR', items: clone(g.items).map(it => ({ hint: '', unit: '', name: '', place: '', price: '', ...it, price: it.price ?? '', auto: false, id: rid() })), sel: 0 };
         saveDraft(); go('setup');
       } else if (b.dataset.a === 'del') {
         if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'Confirm delete'; b.classList.add('danger'); setTimeout(() => { if (b.isConnected) { delete b.dataset.sure; b.textContent = 'Delete'; b.classList.remove('danger'); } }, 4000); return; }
@@ -641,7 +641,7 @@ V.home = el => {
 /* ================= setup ================= */
 const newItem = () => ({ id: rid(), name: '', hint: '', place: '', auto: true, lat: null, lng: null, price: '', unit: '' });
 let D = LS.get('draft', null);
-if (!D?.items?.length) D = { title: 'Tasting night', cur: 'CHF', items: [newItem()], sel: 0 };
+if (!D?.items?.length) D = { title: 'Tasting night', cur: 'EUR', items: [newItem()], sel: 0 };
 let draftT = null;
 const saveDraft = () => { clearTimeout(draftT); draftT = setTimeout(() => LS.set('draft', D), 250); };
 const fmtLL = it => it.lat == null ? 'No pin yet' : `${Math.abs(it.lat).toFixed(2)}° ${it.lat >= 0 ? 'N' : 'S'}, ${Math.abs(it.lng).toFixed(2)}° ${it.lng >= 0 ? 'E' : 'W'}`;
